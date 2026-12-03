@@ -6,7 +6,7 @@ replace github.com/xavidop/tobira => ../..
 
 require (
 	github.com/testcontainers/testcontainers-go v0.45.0
-	github.com/vertica/vertica-sql-go v1.3.9
+	github.com/vertica/vertica-sql-go v1.4.0
 	github.com/xavidop/tobira v0.0.0-00010101000000-000000000000
 	go.uber.org/goleak v1.3.0
 )
