@@ -30,7 +30,7 @@ it.
 ## In the TUI
 
 - `n` (sidebar) or `:connection add` opens the form.
-- `E` on a connection, or `:connection edit <name>`, edits it. Renaming works, and the connection
+- `e` (or `E`) on a connection in the sidebar, or `:connection edit <name>`, edits it. Renaming works, and the connection
   keeps its `password:` reference. To move a `keyring:` password to the new name, see
   [the OS keyring](/docs/secrets/#the-os-keyring).
 - `D` on a connection, or `:connection rm <name>`, deletes it after you type its name (for an entry
@@ -100,7 +100,7 @@ driver, colour or DSN fails validation. tobira:
 - fails only the commands that use it, with exit 1 and `connection "x": <reason>`.
 
 The reason never contains the offending value; an unknown key is never quoted either, only a
-"did you mean" hint for a near miss. To fix an entry, edit the file by hand, or use `E` / `D` in the
+"did you mean" hint for a near miss. To fix an entry, edit the file by hand, or use `e` / `D` in the
 TUI or `tobira connections edit|rm` (the form is prefilled with the fields that parsed safely).
 An entry with no usable name or a duplicated name is reached with `--line N` on the CLI; the TUI
 resolves the row to its line itself. A file that is not valid YAML is not an entry-level problem and
