@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"net"
 	"path/filepath"
 	"strings"
@@ -86,5 +87,29 @@ func TestSSHTunnelFailureIsReported(t *testing.T) {
 	}
 	if st := m.State("prod"); st.Status != Failed {
 		t.Errorf("status = %v, want Failed", st.Status)
+	}
+}
+
+func TestDatabaseFileOverSSHIsAReadOnlyCopy(t *testing.T) {
+	c, srv := sshConn(t)
+	defer srv.Close()
+	c.Driver, c.DSN = "", "sqlite:/var/data/app.db"
+	local := config.Connection{Name: "local", DSN: c.DSN}
+	m, _, _ := newManager(t, false, c, local)
+	if !m.State("prod").ReadOnly {
+		t.Error("a database file reached over SSH is a copy: it must show as read-only")
+	}
+	if err := m.SetReadOnly("prod", false); !errors.Is(err, ErrReadOnlySnapshot) {
+		t.Errorf("SetReadOnly(false) = %v, want ErrReadOnlySnapshot", err)
+	}
+	if err := m.SetReadOnly("prod", true); err != nil {
+		t.Errorf("SetReadOnly(true) = %v", err)
+	}
+	if m.State("local").ReadOnly {
+		t.Error("the same file without ssh: is opened in place and stays writable")
+	}
+	// Copying a file takes longer than a handshake with a server.
+	if openBound(c) != snapshotTimeout || openBound(local) != openTimeout {
+		t.Errorf("open bounds: ssh file %v, local file %v", openBound(c), openBound(local))
 	}
 }

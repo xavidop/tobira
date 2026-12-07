@@ -40,6 +40,24 @@ connections:
 - A writable connection creates the file if it does not exist. A read-only connection never
   creates it: a missing file fails with `database file not found`.
 
+### A file on another machine
+
+Add an `ssh:` block to the connection and the path is read on that SSH server: tobira copies the
+file over SFTP and opens the copy read-only.
+
+```yaml
+connections:
+  - name: homelab
+    dsn: sqlite:/srv/app/data.db   # the path on the SSH server
+    ssh:
+      host: box.example.com
+      user: me
+```
+
+You see the database as it was when the connection opened, and writes are refused. See
+[SQLite files on the server](/docs/connections/ssh/#sqlite-files-on-the-server) for relative
+paths, databases that are in use and what the copy costs.
+
 ### DSN parameters
 
 | Parameter | Effect |
@@ -171,6 +189,7 @@ NULL is always NULL.
 
 - One statement per query.
 - No in-memory databases.
+- A file reached through an `ssh:` block is a read-only copy taken when the connection opens.
 - No `EXPLAIN ANALYZE`.
 - Row counts are not shown in the sidebar.
 - A table without a primary key whose `rowid`, `_rowid_` and `oid` names are all taken by real
@@ -188,5 +207,8 @@ Built with `modernc.org/sqlite` 1.60. Any SQLite 3 database file works.
 | `unsupported DSN parameter` | Remove the parameter. Only `mode=ro`, `mode=rw` and `mode=rwc` are accepted. |
 | `in-memory databases are not supported` | Use a database file. |
 | `database is locked` | Another process holds a lock. Wait, or raise the `busy_timeout` option. |
+| `not found on the SSH server` | The connection has an `ssh:` block, so the path is read on that server. Check it there; a relative path starts at the SSH login's home directory. |
+| `is being written to, so it could not be copied whole` | The file on the SSH server kept changing while it was copied, or a crashed write left a rollback journal. Try again; for a journal, open the database with `sqlite3` on the server once. |
+| `the server does not offer SFTP` | Reading a file over SSH needs the server's SFTP subsystem. Enable it (`Subsystem sftp` in `sshd_config`). |
 | `read-only violation` | The connection is read-only. Drop `--read-only`, `read_only: true` or `mode=ro`, or run `:readonly off`. |
 | `transaction control statements are not allowed inside a transaction` | Use `:tx commit` or `:tx rollback`. |

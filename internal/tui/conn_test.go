@@ -1005,3 +1005,15 @@ func TestAppDeleteKeepsAnEntryAnotherConnectionStillUses(t *testing.T) {
 		t.Error("a shared keyring entry was deleted")
 	}
 }
+
+func TestAppLowercaseEEditsSelectedConnection(t *testing.T) {
+	h, _ := newConnHarness(t)
+	h.step("e")
+	if v := h.text(); !strings.Contains(v, "edit connection") || !strings.Contains(v, "fake://local") {
+		t.Fatalf("e in the sidebar should open the prefilled edit form:\n%s", v)
+	}
+	h.step("esc")
+	if v := h.text(); strings.Contains(v, "edit connection") {
+		t.Fatalf("esc should close the form:\n%s", v)
+	}
+}

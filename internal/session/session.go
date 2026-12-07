@@ -18,6 +18,24 @@ import (
 // openTimeout bounds one shared open, which runs detached from its waiters.
 const openTimeout = 30 * time.Second
 
+// snapshotTimeout bounds the open of a database file reached over SSH,
+// which copies the whole file first.
+const snapshotTimeout = 5 * time.Minute
+
+// snapshot reports whether c is a database file on its SSH server. Such a
+// connection is a read-only copy of the file: see sshtunnel.OpenConn.
+func snapshot(c config.Connection) bool {
+	return c.SSH != nil && sshtunnel.RemoteFile(c.Driver, c.DSN)
+}
+
+// openBound is how long opening c may take.
+func openBound(c config.Connection) time.Duration {
+	if snapshot(c) {
+		return snapshotTimeout
+	}
+	return openTimeout
+}
+
 // Status is the connection lifecycle state.
 type Status int
 
@@ -384,7 +402,7 @@ func (m *Manager) State(name string) State {
 		m.mu.Unlock()
 		return State{Name: name}
 	}
-	s := State{Name: name, Status: e.status, Err: e.err, Broken: e.broken != nil, ReadOnly: e.cfg.ReadOnly || m.forceReadOnly || e.roOverride}
+	s := State{Name: name, Status: e.status, Err: e.err, Broken: e.broken != nil, ReadOnly: e.cfg.ReadOnly || m.forceReadOnly || e.roOverride || snapshot(e.cfg)}
 	d, found := m.lookup(e.cfg.Driver, e.cfg.DSN)
 	m.mu.Unlock()
 	if found {
@@ -397,12 +415,17 @@ func (m *Manager) State(name string) State {
 // or the --read-only flag makes the connection read-only.
 var ErrReadOnlyEnforced = errors.New("read-only is enforced by config/flag")
 
+// ErrReadOnlySnapshot refuses SetReadOnly(name, false) for a database file
+// reached over SSH: what is open is a copy, and a write to it would be lost.
+var ErrReadOnlySnapshot = errors.New("a database file opened over SSH is a read-only copy")
+
 // SetReadOnly turns the runtime read-only override of name on or off. State
 // reports config OR flag OR override. The override never reopens the
 // connection: a connection opened writable stays so, and callers pass
 // State.ReadOnly as the per-call ReadOnly flag. Turning it off is refused
 // with ErrReadOnlyEnforced when the config entry or the flag enforces
-// read-only.
+// read-only, and with ErrReadOnlySnapshot for a database file reached over
+// SSH.
 func (m *Manager) SetReadOnly(name string, on bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -412,6 +435,9 @@ func (m *Manager) SetReadOnly(name string, on bool) error {
 	}
 	if !on && (e.cfg.ReadOnly || m.forceReadOnly) {
 		return ErrReadOnlyEnforced
+	}
+	if !on && snapshot(e.cfg) {
+		return ErrReadOnlySnapshot
 	}
 	e.roOverride = on
 	return nil
@@ -482,12 +508,12 @@ func (m *Manager) Open(ctx context.Context, name string) (driver.Conn, error) {
 
 // run performs the shared open and publishes its result.
 func (m *Manager) run(ctx context.Context, e *entry, f *flight, gen int) {
-	ctx, cancel := context.WithTimeout(ctx, openTimeout)
-	defer cancel()
-
 	m.mu.Lock()
 	c := e.cfg
 	m.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(ctx, openBound(c))
+	defer cancel()
 
 	cfg, err := m.res.ConnConfig(ctx, c)
 	var tc *sshtunnel.Config
@@ -538,7 +564,7 @@ func (m *Manager) run(ctx context.Context, e *entry, f *flight, gen int) {
 // resolves the password, opens, pings and closes. The returned error is
 // redacted. Cancelling ctx abandons the attempt.
 func (m *Manager) Test(ctx context.Context, c config.Connection) error {
-	ctx, cancel := context.WithTimeout(ctx, openTimeout)
+	ctx, cancel := context.WithTimeout(ctx, openBound(c))
 	defer cancel()
 	cfg, err := m.res.ConnConfig(ctx, c)
 	if err != nil {

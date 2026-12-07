@@ -74,8 +74,9 @@ func TestVimAddsHJKL(t *testing.T) {
 func TestNoConflicts(t *testing.T) {
 	// Context-scoped pairs allowed to share a key: f filters the browse tab
 	// and fixes a failed run on its error tab; [ and ] switch result tabs on
-	// the grid and collapse / expand every node in the row detail.
-	allowed := map[string]bool{"f": true, "[": true, "]": true}
+	// the grid and collapse / expand every node in the row detail; e edits a
+	// cell on the grid and the selected connection in the sidebar.
+	allowed := map[string]bool{"f": true, "[": true, "]": true, "e": true}
 	for _, m := range []Map{Default(), Vim()} {
 		seen := map[string]Action{}
 		for _, a := range AllActions() {
@@ -149,7 +150,7 @@ func TestDefaultBindingsMatch(t *testing.T) {
 		{"enter", Open}, {"esc", Back}, {"f", Filter}, {"/", SidebarFilter}, {"s", Sort},
 		{">", WidenCol}, {"<", NarrowCol}, {"y", CopyCell}, {"Y", CopyRow},
 		{":", Palette}, {"f1", Help}, {"?", Help}, {"q", Quit}, {"ctrl+c", Cancel},
-		{"e", Edit}, {"a", Ask}, {"n", ConnAdd}, {"E", ConnEdit}, {"D", ConnRm},
+		{"e", Edit}, {"a", Ask}, {"n", ConnAdd}, {"e", ConnEdit}, {"E", ConnEdit}, {"D", ConnRm},
 	}
 	m := Default()
 	for _, tt := range tests {

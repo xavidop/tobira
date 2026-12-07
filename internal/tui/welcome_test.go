@@ -21,7 +21,7 @@ func TestWelcomeListsTheFirstKeys(t *testing.T) {
 		"select a collection in the sidebar and press enter",
 		"enter   open the selected connection or collection",
 		"n       add a connection",
-		"E       edit the selected connection",
+		"e/E     edit the selected connection",
 		"/       filter the sidebar",
 		"ctrl+e  open the query editor",
 		":       command palette",

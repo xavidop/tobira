@@ -256,7 +256,7 @@ func defaultKeys() map[Action][]string {
 		Edit: {"e"}, InsertRow: {"i"}, DeleteRow: {"d"}, SetNull: {"ctrl+n"}, SaveEdit: {"ctrl+s"},
 		FindSimilar: {"S"}, CollapseAll: {"["}, ExpandAll: {"]"},
 		Watch: {"W"}, WatchPause: {"p"}, WatchClear: {"c"},
-		Ask: {"a"}, AIMode: {"ctrl+t"}, FixError: {"f"}, ConnAdd: {"n"}, ConnEdit: {"E"}, ConnRm: {"D"},
+		Ask: {"a"}, AIMode: {"ctrl+t"}, FixError: {"f"}, ConnAdd: {"n"}, ConnEdit: {"e", "E"}, ConnRm: {"D"},
 		LoadProposal: {"ctrl+o"}, CopyProposal: {"ctrl+y"},
 		// ctrl+enter needs a terminal with the kitty keyboard protocol (which
 		// tobira requests); f5 and shift+f5 work everywhere.

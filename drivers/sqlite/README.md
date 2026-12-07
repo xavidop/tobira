@@ -16,6 +16,9 @@ compiler and no system SQLite library.
 Add `?mode=ro` to open the file read-only. Other parameters and in-memory databases are not
 supported.
 
+In tobira's config, an `ssh:` block on the connection reads the file on that SSH server instead:
+tobira copies it over SFTP and opens the copy read-only.
+
 ## Quick example
 
 ```sh

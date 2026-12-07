@@ -85,7 +85,7 @@ The common keys. The [keymaps page](/docs/keymaps/) has every binding for both k
 | `F1` or `?` | Help for the current keymap |
 | `q` | Quit, asking first about anything that would be lost ([quitting](/docs/editing/#quitting)) |
 | `ctrl+c` | Cancel a running `:apply`, run, export or load, then quit |
-| `n`, `E`, `D` | Add, edit, delete a connection (sidebar) |
+| `n`, `e`, `D` | Add, edit, delete a connection (sidebar; `E` also edits) |
 | `ctrl+e` | Open the [query editor](/docs/editor/), focus it, or close it when it has the focus |
 | `ctrl+enter` or `F5` | Run the statement under the cursor, or the selection |
 | `e` | Edit the current cell ([editing rows](/docs/editing/)) |
@@ -125,7 +125,7 @@ ASCII markers.
 
 ## Managing connections
 
-`n` in the sidebar adds a connection, `E` edits the selected one and `D` deletes it after you type
+`n` in the sidebar adds a connection, `e` (or `E`) edits the selected one and `D` deletes it after you type
 its name. Saving writes to the config file and the sidebar updates without a restart. If the file
 changed on disk after tobira read it, the edit is refused with
 "config file changed on disk; reload with :reload". See [Managing connections](/docs/connections/).

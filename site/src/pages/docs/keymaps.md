@@ -70,7 +70,7 @@ The TUI has two keymaps, chosen with `tui.keymap` in the [config file](/docs/con
 | AI panel: load the proposed query into the editor (ctrl+enter / f5 also runs it) | `ctrl+o` | `ctrl+o` |
 | AI panel: copy the proposed query | `ctrl+y` | `ctrl+y` |
 | add connection | `n` | `n` |
-| edit connection | `E` | `E` |
+| edit connection | `e` `E` | `e` `E` |
 | delete connection | `D` | `D` |
 
 ## Editor

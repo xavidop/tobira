@@ -188,6 +188,7 @@ require (
 	github.com/joeshaw/multierror v0.0.0-20140124173710-69b34d4ec901 // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
+	github.com/kr/fs v0.1.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
@@ -217,6 +218,7 @@ require (
 	github.com/pinecone-io/go-pinecone/v7 v7.2.0 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/pkg/errors v0.9.1 // indirect
+	github.com/pkg/sftp v1.13.13 // indirect
 	github.com/prometheus/procfs v0.16.0 // indirect
 	github.com/qdrant/go-client v1.20.3 // indirect
 	github.com/redis/go-redis/v9 v9.24.1 // indirect

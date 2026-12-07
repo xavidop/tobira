@@ -101,19 +101,30 @@ const connectTimeout = 30 * time.Second
 // defaultKeys are tried, in order, when no key file is set, as ssh does.
 var defaultKeys = []string{"id_ed25519", "id_ecdsa", "id_rsa"}
 
-// Tunnel is an open SSH session with a loopback listener in front of it.
-// Close it after the driver connection that uses it.
+// Tunnel is what an ssh: block keeps open behind a driver connection: an
+// SSH session with a loopback listener in front of it, or, for a database
+// file, the local snapshot of that file. Close it after the driver
+// connection that uses it.
 type Tunnel struct {
-	client *ssh.Client
-	ln     net.Listener
+	client *ssh.Client  // nil for a snapshot
+	ln     net.Listener // nil for a snapshot
 	target string
 	log    *slog.Logger
 	once   sync.Once
 	closed chan struct{}
+	// dir holds a database file's snapshot and is removed by Close; ""
+	// for a forwarded port.
+	dir string
 }
 
-// Addr is the loopback "127.0.0.1:port" to connect to.
-func (t *Tunnel) Addr() string { return t.ln.Addr().String() }
+// Addr is the loopback "127.0.0.1:port" to connect to, or "" when the
+// tunnel is a database file's snapshot.
+func (t *Tunnel) Addr() string {
+	if t.ln == nil {
+		return ""
+	}
+	return t.ln.Addr().String()
+}
 
 // Target is the "host:port" the tunnel forwards to.
 func (t *Tunnel) Target() string { return t.target }
@@ -128,6 +139,24 @@ func Open(ctx context.Context, cfg Config, target string, log *slog.Logger) (*Tu
 	if _, _, err := net.SplitHostPort(target); err != nil {
 		return nil, fmt.Errorf("ssh tunnel: target must be host:port: %w", err)
 	}
+	client, err := dial(ctx, cfg, log)
+	if err != nil {
+		return nil, err
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("ssh tunnel: listen: %w", err)
+	}
+	t := &Tunnel{client: client, ln: ln, target: target, log: log, closed: make(chan struct{})}
+	go t.accept()
+	log.Debug("ssh tunnel open", "server", cfg.Addr(), "user", cfg.user(), "target", target, "local", t.Addr())
+	return t, nil
+}
+
+// dial opens an authenticated SSH session with cfg's server. Errors name
+// the server and the reason, never a secret.
+func dial(ctx context.Context, cfg Config, log *slog.Logger) (*ssh.Client, error) {
 	addr := cfg.Addr()
 	hostKey, err := cfg.hostKeyCallback()
 	if err != nil {
@@ -172,16 +201,7 @@ func Open(ctx context.Context, cfg Config, target string, log *slog.Logger) (*Tu
 		}
 		return nil, fmt.Errorf("ssh tunnel: %s: %w", addr, describe(err))
 	}
-	client := ssh.NewClient(sshConn, chans, reqs)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		_ = client.Close()
-		return nil, fmt.Errorf("ssh tunnel: listen: %w", err)
-	}
-	t := &Tunnel{client: client, ln: ln, target: target, log: log, closed: make(chan struct{})}
-	go t.accept()
-	log.Debug("ssh tunnel open", "server", addr, "user", user, "target", target, "local", t.Addr())
-	return t, nil
+	return ssh.NewClient(sshConn, chans, reqs), nil
 }
 
 // describe rewrites the library's handshake errors into one line that
@@ -334,8 +354,8 @@ func (t *Tunnel) forward(local net.Conn) {
 	}
 }
 
-// Close stops the listener and the SSH session. Forwarded connections end
-// with it.
+// Close stops the listener and the SSH session, and removes a database
+// file's snapshot. Forwarded connections end with it.
 func (t *Tunnel) Close() error {
 	if t == nil {
 		return nil
@@ -343,17 +363,28 @@ func (t *Tunnel) Close() error {
 	var err error
 	t.once.Do(func() {
 		close(t.closed)
-		_ = t.ln.Close()
-		err = t.client.Close()
+		if t.ln != nil {
+			_ = t.ln.Close()
+		}
+		if t.client != nil {
+			err = t.client.Close()
+		}
+		if t.dir != "" {
+			if e := os.RemoveAll(t.dir); err == nil {
+				err = e
+			}
+		}
 	})
 	return err
 }
 
 // OpenConn opens cfg's driver connection through a tunnel described by t:
 // the DSN's host and port are replaced by the tunnel's loopback address
-// before the driver sees them. A nil t opens the connection directly and
-// returns a nil tunnel. Close the tunnel after the connection. Errors are
-// not redacted; redact them with the original cfg.
+// before the driver sees them. A database file (see RemoteFile) has no port
+// to forward: it is copied from the SSH server and the copy is opened
+// read-only. A nil t opens the connection directly and returns a nil
+// tunnel. Close the tunnel after the connection. Errors are not redacted;
+// redact them with the original cfg.
 func OpenConn(ctx context.Context, reg *driver.Registry, cfg driver.ConnConfig, t *Config) (driver.Conn, *Tunnel, error) {
 	if reg == nil {
 		reg = driver.Default
@@ -361,6 +392,9 @@ func OpenConn(ctx context.Context, reg *driver.Registry, cfg driver.ConnConfig, 
 	if t == nil {
 		conn, err := reg.Open(ctx, cfg)
 		return conn, nil, err
+	}
+	if RemoteFile(cfg.Driver, cfg.DSN) {
+		return openSnapshot(ctx, reg, cfg, *t)
 	}
 	target, err := Target(cfg.DSN)
 	if err != nil {
