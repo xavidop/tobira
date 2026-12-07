@@ -2,6 +2,13 @@
 
 All notable changes to tobira are listed here, newest first. Versions follow [Semantic Versioning](https://semver.org/). Each new release is added at the top, with notes generated from the commit messages.
 
+# [1.8.0](https://github.com/xavidop/tobira/compare/v1.7.1...v1.8.0) (2026-12-07)
+
+
+### Features
+
+* edit a connection with e and open SQLite files over SSH ([#175](https://github.com/xavidop/tobira/issues/175)) ([d356676](https://github.com/xavidop/tobira/commit/d356676374fe2e69f0c0518c9d9160eafe961076))
+
 ## [1.7.1](https://github.com/xavidop/tobira/compare/v1.7.0...v1.7.1) (2026-11-19)
 
 
