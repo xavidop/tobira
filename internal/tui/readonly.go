@@ -30,7 +30,7 @@ func (a *Model) setReadOnly(on bool) tea.Cmd {
 		return a.flash(writesInFlightText, false)
 	}
 	if err := a.mgr.SetReadOnly(conn, on); err != nil {
-		if errors.Is(err, session.ErrReadOnlyEnforced) {
+		if errors.Is(err, session.ErrReadOnlyEnforced) || errors.Is(err, session.ErrReadOnlySnapshot) {
 			return a.flash(err.Error(), false)
 		}
 		return a.flash(err.Error(), true)

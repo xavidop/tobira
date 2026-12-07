@@ -205,10 +205,15 @@ func sshNote(c config.Connection) string {
 }
 
 // sshProblem checks what an SSH tunnel needs before any network: a DSN
-// the tunnel can forward, a key file that exists when one is set, and a
-// known_hosts file that exists. It is "" when all is well.
+// the tunnel can forward, or one that names a database file on the server,
+// a key file that exists when one is set, and a known_hosts file that
+// exists. It is "" when all is well.
 func (r *doctorRun) sshProblem(c config.Connection) string {
-	if _, err := sshtunnel.Target(c.DSN); err != nil {
+	if sshtunnel.RemoteFile(c.Driver, c.DSN) {
+		if _, _, err := sshtunnel.RemotePath(c.DSN); err != nil {
+			return err.Error()
+		}
+	} else if _, err := sshtunnel.Target(c.DSN); err != nil {
 		return err.Error()
 	}
 	tc := sshtunnel.Config{KeyFile: c.SSH.Key, KnownHosts: c.SSH.KnownHosts, Home: r.a.deps.Home, Getenv: r.a.getenv}

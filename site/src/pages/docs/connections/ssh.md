@@ -9,7 +9,8 @@ A database that is reachable only from a bastion host gets an `ssh:` block on it
 tobira opens an SSH session to that host, listens on a loopback port on your machine and forwards
 each connection to the host and port the DSN names, as seen from the SSH server. The driver
 connects to the loopback port and knows nothing about SSH, so every network driver works the
-same way.
+same way. A SQLite file on the SSH server works too, in a different way: see
+[SQLite files on the server](#sqlite-files-on-the-server).
 
 ```yaml
 connections:
@@ -35,8 +36,8 @@ connection and closes with it.
 2. **Add the block** to the connection in the [config file](/docs/configuration/#connections). The
    TUI connection form does not edit it.
 3. **Check it** with `tobira doctor`. With `--no-ping` it verifies, without any network, that the
-   DSN can be forwarded and that the key and `known_hosts` files exist. Without the flag it opens
-   the connection through the tunnel and pings the database.
+   DSN can be forwarded (or names a SQLite file) and that the key and `known_hosts` files exist.
+   Without the flag it opens the connection through the tunnel and pings the database.
 
 ## The keys
 
@@ -99,8 +100,42 @@ These cannot be tunnelled, and the connection says so before opening any SSH ses
 - **A DSN that lists several hosts**, such as a MongoDB replica set or a Cassandra cluster. The
   server redirects the client to its members' real addresses, which the tunnel does not reach.
 - **`mongodb+srv://`**, which finds its hosts by DNS.
-- **A file database** such as SQLite or DuckDB.
+- **DuckDB files.** A SQLite file is not tunnelled either, but it can be read: see the next
+  section.
 - **Managed cloud services**, which are reached directly and need no tunnel.
+
+## SQLite files on the server
+
+An `ssh:` block on a SQLite connection means the database file is on the SSH server. There is no
+port to forward, so tobira copies the file to your machine over SFTP and opens the copy
+read-only:
+
+```yaml
+connections:
+  - name: homelab
+    dsn: sqlite:/srv/app/data.db               # the path on the SSH server
+    ssh:
+      host: box.example.com
+      user: me
+```
+
+- **The path is the server's.** An absolute path is used as it is. A relative path, or one that
+  starts with `~/`, is relative to the SSH login's home directory: `sqlite:data/app.db` and
+  `sqlite:~/data/app.db` are the same file.
+- **It is always read-only.** Nothing copies a change back to the server, so writes are refused
+  and `:readonly off` does not apply. To change the database, run tobira on the server.
+- **You see the database as it was when the connection opened.** The copy is made each time the
+  connection opens: restart tobira, or run `tobira query` again, to copy it again.
+- **A database in use is copied safely.** When the database is in write-ahead (WAL) mode, its log
+  is copied with it, so rows that are committed but not yet checkpointed are there. If the file
+  changes while it is being copied, tobira copies it again, up to four times, and then fails
+  with `is being written to` instead of opening a torn copy. A rollback journal left by a crashed
+  write gets the same error: open the database with `sqlite3` on the server once to recover it.
+- **The whole file travels.** Opening takes as long as copying it. The TUI and the MCP server
+  allow five minutes; on the command line `tobira query --timeout` bounds it.
+- **The copy is private and temporary.** It is in a directory under the system temporary
+  directory that only you can read, and it is removed when the connection closes.
+- **The server must offer SFTP**, as OpenSSH does by default.
 
 ## TLS inside the tunnel
 

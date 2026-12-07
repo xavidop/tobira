@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xavidop/tobira/driver"
 	"github.com/xavidop/tobira/internal/sshtunnel/sshtest"
 )
 
@@ -116,5 +117,33 @@ func TestDoctorChecksSSH(t *testing.T) {
 	out, _, code = h.exec(t, context.Background(), "doctor", "--no-ping")
 	if code == 0 || !strings.Contains(out, "ssh known_hosts") || !strings.Contains(out, "ssh-keyscan") {
 		t.Errorf("missing known_hosts: exit %d:\n%s", code, out)
+	}
+}
+
+// sqliteStandIn answers to the sqlite driver's name and scheme.
+type sqliteStandIn struct{ driver.Driver }
+
+func (sqliteStandIn) Info() driver.Info {
+	return driver.Info{Name: "sqlite", Schemes: []string{"sqlite"}}
+}
+
+func TestDoctorAcceptsADatabaseFileOverSSH(t *testing.T) {
+	h, _ := sshHarness(t)
+	h.extra = append(h.extra, sqliteStandIn{h.fake.Driver()})
+	body, err := os.ReadFile(h.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The same ssh: block in front of a file instead of a server.
+	cfg := strings.Replace(string(body), "driver: fake\n    dsn: fake://app@db.internal:5432/app", "dsn: sqlite:data/app.db", 1)
+	if cfg == string(body) {
+		t.Fatal("the harness config changed shape")
+	}
+	if err := os.WriteFile(h.cfg, []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := h.exec(t, context.Background(), "doctor", "--no-ping")
+	if code != 0 || strings.Contains(out, "scheme://host:port") {
+		t.Errorf("doctor refuses a database file behind ssh: exit %d:\n%s", code, out)
 	}
 }

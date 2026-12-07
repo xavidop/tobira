@@ -1,6 +1,7 @@
 // Package sshtest is an in-process SSH server for tests: it accepts one
 // public key and an optional password, and serves direct-tcpip channels,
-// which is all a tunnel needs. Nothing here is for production.
+// which is all a tunnel needs, and SFTP over this machine's files, which is
+// all reading a database file needs. Nothing here is for production.
 package sshtest
 
 import (
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 )
@@ -28,6 +30,8 @@ type Server struct {
 
 	ln      net.Listener
 	cfg     *ssh.ServerConfig
+	home    string
+	noSFTP  bool
 	mu      sync.Mutex
 	targets []string
 	users   []string
@@ -41,6 +45,11 @@ type Options struct {
 	Authorized ssh.PublicKey
 	// Password, when not empty, is accepted for any user.
 	Password string
+	// Home is the directory SFTP resolves relative paths against, as a
+	// login's home directory is; "" means the process's working directory.
+	Home string
+	// NoSFTP refuses the sftp subsystem, as a server without it does.
+	NoSFTP bool
 }
 
 // Start listens on a loopback port and serves until Close.
@@ -53,7 +62,7 @@ func Start(opts Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{HostKey: hostSigner.PublicKey(), closed: make(chan struct{})}
+	s := &Server{HostKey: hostSigner.PublicKey(), closed: make(chan struct{}), home: opts.Home, noSFTP: opts.NoSFTP}
 	s.cfg = &ssh.ServerConfig{
 		PublicKeyCallback: func(conn ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
 			if opts.Authorized != nil && string(key.Marshal()) == string(opts.Authorized.Marshal()) {
@@ -125,8 +134,16 @@ func (s *Server) handle(c net.Conn) {
 	defer func() { _ = conn.Close() }()
 	go ssh.DiscardRequests(reqs)
 	for nc := range chans {
+		if nc.ChannelType() == "session" {
+			ch, chReqs, err := nc.Accept()
+			if err == nil {
+				s.wg.Add(1)
+				go s.session(ch, chReqs)
+			}
+			continue
+		}
 		if nc.ChannelType() != "direct-tcpip" {
-			_ = nc.Reject(ssh.UnknownChannelType, "only direct-tcpip")
+			_ = nc.Reject(ssh.UnknownChannelType, "only direct-tcpip and session")
 			continue
 		}
 		host, port, ok := parseDirect(nc.ExtraData())
@@ -150,6 +167,32 @@ func (s *Server) handle(c net.Conn) {
 		}
 		go ssh.DiscardRequests(chReqs)
 		go pipe(ch, remote)
+	}
+}
+
+// session serves one session channel: the sftp subsystem and nothing else.
+func (s *Server) session(ch ssh.Channel, reqs <-chan *ssh.Request) {
+	defer s.wg.Done()
+	defer func() { _ = ch.Close() }()
+	for req := range reqs {
+		// The payload is one SSH string: a 4-byte length, then the name.
+		isSFTP := req.Type == "subsystem" && len(req.Payload) >= 4 && string(req.Payload[4:]) == "sftp"
+		if !isSFTP || s.noSFTP {
+			_ = req.Reply(false, nil)
+			continue
+		}
+		_ = req.Reply(true, nil)
+		var opts []sftp.ServerOption
+		if s.home != "" {
+			opts = append(opts, sftp.WithServerWorkingDirectory(s.home))
+		}
+		srv, err := sftp.NewServer(ch, opts...)
+		if err != nil {
+			return
+		}
+		_ = srv.Serve()
+		_ = srv.Close()
+		return
 	}
 }
 

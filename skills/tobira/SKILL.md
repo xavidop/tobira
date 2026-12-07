@@ -344,7 +344,7 @@ password found in the source is offered for the OS keyring (asked per connection
 `--keyring-yes` stores without asking, `--no-passwords` ignores them) and the config only ever gets
 `password: keyring:<name>`, after the store succeeds.
 
-Also `n`, `E`, `D` in the TUI sidebar. A config entry that fails validation is *broken*, not fatal:
+Also `n`, `e` (or `E`), `D` in the TUI sidebar. A config entry that fails validation is *broken*, not fatal:
 every command warns on stderr (`warning: config <path>: line N: connection "x": <reason>`), `list`
 shows it (BROKEN column / `{name,line,broken}` in JSON), the TUI lists it unexpandable, and only a
 command that needs it exits 1. Unparseable YAML or a bad `tui:` section is still fatal. Passwords
@@ -372,7 +372,10 @@ A database behind a bastion takes an `ssh:` block on the connection: `host` (or 
 (secret references), `known_hosts` (default `~/.ssh/known_hosts`; the host key must already be
 there, tobira never trusts on first use: `ssh-keyscan -H host >> ~/.ssh/known_hosts`). tobira
 forwards a loopback port to the DSN's host and port, so the DSN must be `scheme://host:port/...`
-with one host; replica sets, `+srv` and file databases cannot be tunnelled. `~/.ssh/config` is not
+with one host; replica sets, `+srv` and DuckDB files cannot be tunnelled. On a SQLite connection
+the block means the file is on the SSH server (`dsn: sqlite:/srv/app/data.db`, or relative to the
+login's home): tobira copies it over SFTP and opens the copy read-only, as it was when the
+connection opened. `~/.ssh/config` is not
 read. Docs: https://xavidop.github.io/tobira/docs/connections/ssh/.
 
 Password precedence: `TOBIRA_CONN_<NAME>_PASSWORD`, then the `password:` reference, then the DSN.

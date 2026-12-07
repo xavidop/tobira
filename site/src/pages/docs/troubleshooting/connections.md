@@ -53,6 +53,9 @@ without any network.
 - **`the DSN must be of the form scheme://host:port/...`**, **`names several hosts`** or
   **`has no port`**: the tunnel forwards to exactly one host and port. See
   [which DSNs work](/docs/connections/ssh/#which-dsns-work).
+- **`not found on the SSH server`**, **`is being written to`** or **`does not offer SFTP`**: a
+  SQLite connection with an `ssh:` block reads its file on the server by copying it. See
+  [SQLite files on the server](/docs/connections/ssh/#sqlite-files-on-the-server).
 - **The database refuses the certificate** (`verify-full`, host name mismatch): the driver now
   connects to `127.0.0.1`. Use `verify-ca` or the driver's server-name option.
 

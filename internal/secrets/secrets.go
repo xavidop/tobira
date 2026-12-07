@@ -56,10 +56,12 @@ func EnvName(conn string) string {
 // mamori provider errors carry the ref's path.
 func (r Resolver) ConnConfig(ctx context.Context, c config.Connection) (driver.ConnConfig, error) {
 	cfg := driver.ConnConfig{
-		Name:     c.Name,
-		Driver:   c.Driver,
-		DSN:      c.DSN,
-		ReadOnly: c.ReadOnly,
+		Name:   c.Name,
+		Driver: c.Driver,
+		DSN:    c.DSN,
+		// A database file on an SSH server is opened as a copy that no
+		// write may reach: see sshtunnel.OpenConn.
+		ReadOnly: c.ReadOnly || c.SSH != nil && sshtunnel.RemoteFile(c.Driver, c.DSN),
 	}
 	if c.Options != nil {
 		cfg.Options = make(map[string]string, len(c.Options))

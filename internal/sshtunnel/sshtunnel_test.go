@@ -230,9 +230,9 @@ func TestOpenConnRewritesTheDSN(t *testing.T) {
 
 	// A DSN without a usable host fails before any SSH session.
 	bad := cfg
-	bad.DSN = "sqlite:./x.db"
+	bad.DSN = "host=db port=5432"
 	if _, _, err := sshtunnel.OpenConn(context.Background(), reg, bad, &tc); err == nil || !strings.Contains(err.Error(), "scheme://host:port") {
-		t.Errorf("sqlite DSN: err = %v", err)
+		t.Errorf("key=value DSN: err = %v", err)
 	}
 }
 

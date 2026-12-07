@@ -109,7 +109,8 @@ tobira query local-pg "select now()"
   keyring), never stored in the config. Import connections from DBeaver, TablePlus or
   `~/.pgpass`, and export them to another machine.
 - **SSH tunnels.** An `ssh:` block on a connection reaches a database behind a bastion host, with
-  key, agent or password authentication and host keys checked against `known_hosts`.
+  key, agent or password authentication and host keys checked against `known_hosts`. On a SQLite
+  connection it opens a read-only copy of a database file that lives on the SSH server.
 - **`tobira doctor`.** One command checks the config, connections, secrets, drivers, plugins, AI,
   MCP and file permissions.
 - **Query history.** Every query that tobira, the assistant or an MCP client runs is logged
