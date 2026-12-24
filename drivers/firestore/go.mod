@@ -5,13 +5,13 @@ go 1.26.11
 replace github.com/xavidop/tobira => ../..
 
 require (
-	cloud.google.com/go/auth v0.24.6
-	cloud.google.com/go/firestore v1.29.2
+	cloud.google.com/go/auth v0.24.8
+	cloud.google.com/go/firestore v1.30.0
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/xavidop/tobira v0.0.0-00010101000000-000000000000
 	go.uber.org/goleak v1.3.0
 	golang.org/x/oauth2 v0.38.0
-	google.golang.org/api v0.318.0
+	google.golang.org/api v0.319.0
 	google.golang.org/genproto v0.0.0-20261123191846-1e707ab9fbc2
 	google.golang.org/grpc v1.86.0
 )
@@ -73,8 +73,8 @@ require (
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
