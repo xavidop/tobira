@@ -2,7 +2,7 @@ module github.com/xavidop/tobira/examples/mcp-client
 
 go 1.26.11
 
-require github.com/mark3labs/mcp-go v1.9.0
+require github.com/mark3labs/mcp-go v1.10.0
 
 require (
 	github.com/dlclark/regexp2 v1.12.0 // indirect
