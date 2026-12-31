@@ -603,7 +603,7 @@ jobs:
         working-directory: ${{ matrix.target.dir }}
         run: go test -race -count=1 -tags aifake ${{ matrix.target.pkgs }}
       - name: golangci-lint (aifake build tag)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.12.2
           working-directory: ${{ matrix.target.dir }}
@@ -641,12 +641,12 @@ jobs:
       - name: golangci-lint
         # v8 supports golangci-lint v2; the version is pinned for reproducibility
         # and the timeout lives in .golangci.yml (run.timeout).
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.12.2
           working-directory: ${{ matrix.dir }}
       - name: golangci-lint (integration build tag)
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.12.2
           working-directory: ${{ matrix.dir }}
