@@ -80,8 +80,8 @@ github.com/opencontainers/image-spec v1.1.1 h1:y0fUlFfIZhPF1W537XOLg0/fcx6zcHCJw
 github.com/opencontainers/image-spec v1.1.1/go.mod h1:qpqAh3Dmcf36wStyyWU+kCeDgrGnAve2nCC8+7h8Q0M=
 github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 h1:o4JXh1EVt9k/+g42oCprj/FisM4qX9L3sZB3upGN2ZU=
 github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55/go.mod h1:OmDBASR4679mdNQnz2pUhc2G8CO2JrUAVFDRBDP/hJE=
-github.com/qdrant/go-client v1.20.5 h1:uxv2jEXusarcQfU4CIyavl2V1eXDZJ8sunIwvGZRz/s=
-github.com/qdrant/go-client v1.20.5/go.mod h1:OMgY1aaW4lTCas2wOKcDBMoo5dMhHCg+k2ec47slatM=
+github.com/qdrant/go-client v1.21.0 h1:NtidBwqNyuE6tOTYitGupY21zW0al7pllTTxz0+h+XQ=
+github.com/qdrant/go-client v1.21.0/go.mod h1:qRpu6aFSyp6k0xmQ0oDo6bkBPr/N3DYd7EyAmbN2cQo=
 github.com/shirou/gopsutil/v4 v4.26.6 h1:Mzr/npDtQC/xpeEuQKHZt8Zo9CmPvhTj8nkR8w5TLDs=
 github.com/shirou/gopsutil/v4 v4.26.6/go.mod h1:LZ6ewCSkBqUpvSOf+LsTGnRinC6iaNUNMGBtDkJBaLQ=
 github.com/sirupsen/logrus v1.9.4 h1:TsZE7l11zFCLZnZ+teH4Umoq5BhEIfIzfRDZ1Uzql2w=
